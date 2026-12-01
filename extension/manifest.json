@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "pwvault",
+  "version": "1.0.0",
+  "description": "Fill logins and 2FA codes from your local pwvault KeePass vault. The vault never leaves your computer.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtYXBBR0hALiVP4Xn/6dirwqPNzqJ2i45jKmABXzpJmlzZ5ov6cMGoe+lLdas7s0TpCLqipgcFPbF8JRW8sK4cMMMY2I18Ik/RUdprLWr2ZWsieq/UW1vc0aEalh7fJMc4WSOzN2Mb9zxpxrMhx9akzvatBJg/oCJ/c5yvNkCA4a8JQn4JxJQty0VJJ9ot6V8/6YRZuIZW6lPzNN4v2B8StEgciaAgWLrgtQnDrm5rrYpAF85TvgaYwk1nxbSnJ422xZ9hekuYEgwap4U38LEfuw5xdxI/1t+SLBjj2zrQKHSraLxUACPFmjfJl/UxVzk176FuDJU+FpIGueq8gaXyQIDAQAB",
+  "minimum_chrome_version": "120",
+  "icons": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "action": { "default_title": "pwvault", "default_popup": "popup/popup.html" },
+  "background": { "service_worker": "service-worker.js" },
+  "permissions": ["nativeMessaging", "activeTab", "scripting"]
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pwvault</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><strong>pwvault</strong><button id="lock" type="button" hidden>Lock</button></header>
+  <p id="msg" role="status" aria-live="polite"></p>
+
+  <form id="unlock" hidden>
+    <label>Master password <input id="password" type="password" autocomplete="off" required></label>
+    <label>Key file (optional path) <input id="keyfile" type="text" autocomplete="off" placeholder="/path/to/vault.keyx"></label>
+    <button type="submit">Unlock</button>
+  </form>
+
+  <section id="entries" hidden>
+    <h2 id="site"></h2>
+    <ul id="list"></ul>
+    <button id="save" type="button">Save the login typed on this page</button>
+  </section>
+  <script src="popup.js"></script>
+</body>
+</html>
