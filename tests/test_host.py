@@ -16,20 +16,24 @@ SECRET = "JBSWY3DPEHPK3PXP"
 
 class MatchTests(unittest.TestCase):
     def test_page_host_only_https_or_localhost(self):
-        self.assertEqual(pwvault_host.page_host("https://Login.Example.com/x"), "login.example.com")
-        self.assertEqual(pwvault_host.page_host("http://localhost:8000/"), "localhost")
+        self.assertEqual(pwvault_host.page_host("https://Login.Example.com/x"), ("login.example.com", 443))
+        self.assertEqual(pwvault_host.page_host("http://localhost:8000/"), ("localhost", 8000))
         for bad in ("http://example.com", "file:///etc/passwd", "chrome://settings", "", "https://"):
             self.assertIsNone(pwvault_host.page_host(bad), bad)
 
-    def test_entry_matches_domain_not_lookalike(self):
-        m = pwvault_host.entry_matches
-        self.assertTrue(m("https://example.com", "example.com"))
-        self.assertTrue(m("example.com/login", "login.example.com"))
-        self.assertFalse(m("https://example.com", "evilexample.com"))
-        self.assertFalse(m("https://example.com", "example.com.evil.net"))
-        self.assertFalse(m("https://login.example.com", "example.com"))
-        self.assertFalse(m("com", "example.com"))
-        self.assertFalse(m("", "example.com"))
+    def test_entry_matches_exact_host_and_port(self):
+        m, page = pwvault_host.entry_matches, pwvault_host.page_host
+        self.assertTrue(m("https://example.com", page("https://example.com/login")))
+        self.assertTrue(m("example.com/login", page("https://www.example.com/")))
+        self.assertTrue(m("http://localhost:3000", page("http://localhost:3000/")))
+        for entry, url in (("https://example.com", "https://evilexample.com"),
+                           ("https://example.com", "https://example.com.evil.net"),
+                           ("https://example.com", "https://login.example.com"),
+                           ("https://github.io", "https://attacker.github.io"),
+                           ("http://localhost:3000", "http://localhost:4000/"),
+                           ("https://example.com", "https://example.com:8443/"),
+                           ("com", "https://example.com"), ("", "https://example.com")):
+            self.assertFalse(m(entry, page(url)), (entry, url))
 
 
 class HostTests(Base):
@@ -59,7 +63,7 @@ class HostTests(Base):
 
     def test_matches_credentials_totp(self):
         self.unlock()
-        m = self.ask(type="matches", url="https://gist.github.com/")["entries"]
+        m = self.ask(type="matches", url="https://github.com/")["entries"]
         self.assertEqual([(e["title"], e["totp"]) for e in m], [("GitHub", True)])
         self.assertNotIn("password", m[0])
         eid = m[0]["id"]

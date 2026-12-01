@@ -22,33 +22,38 @@ IDLE_SECONDS = 5 * 60
 MAX_MESSAGE = 1024 * 1024  # Chrome's own limit for messages to the host
 
 
-def page_host(url: str) -> str | None:
-    """The host of a page we may fill: https, or http on localhost. None for anything else."""
+def _origin(url: str):
+    """(host, port) of a URL, lower-cased with a leading "www." dropped; None if unparseable."""
     try:
         u = urllib.parse.urlsplit(url)
-        host = (u.hostname or "").lower().rstrip(".")
+        host, port = (u.hostname or "").lower().rstrip("."), u.port
     except ValueError:
         return None
     if not host:
         return None
-    if u.scheme == "https" or (u.scheme == "http" and host in ("localhost", "127.0.0.1")):
-        return host
+    if host.startswith("www."):
+        host = host[4:]
+    return u.scheme, host, port or (443 if u.scheme == "https" else 80)
+
+
+def page_host(url: str) -> tuple | None:
+    """(host, port) of a page we may fill: https, or http on localhost. None for anything else."""
+    o = _origin(url)
+    if o is None:
+        return None
+    scheme, host, port = o
+    if scheme == "https" or (scheme == "http" and host in ("localhost", "127.0.0.1")):
+        return host, port
     return None
 
 
-def entry_matches(entry_url: str, host: str) -> bool:
-    """True if the entry's URL is this host or a parent domain of it (login.example.com <- example.com)."""
+def entry_matches(entry_url: str, page: tuple) -> bool:
+    """True if the entry's URL is exactly this page's host and port. No subdomain matching: without
+    the Public Suffix List, an entry for github.io would match every site under it."""
     if not entry_url:
         return False
-    if "://" not in entry_url:
-        entry_url = "https://" + entry_url
-    try:
-        eh = (urllib.parse.urlsplit(entry_url).hostname or "").lower().rstrip(".")
-    except ValueError:
-        return False
-    if not eh or "." not in eh and eh != "localhost":
-        return False  # a bare label like "com" would match everything under it
-    return host == eh or host.endswith("." + eh)
+    o = _origin(entry_url if "://" in entry_url else "https://" + entry_url)
+    return o is not None and (o[1], o[2]) == page
 
 
 def has_totp(entry) -> bool:

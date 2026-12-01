@@ -203,7 +203,7 @@ PYTHON=/path/to/that/python extension/install-host.sh
 Then open `chrome://extensions`, turn on Developer mode, and **Load unpacked** the `extension/` folder. Click the toolbar icon, unlock with your master password (and a key file path if you use one), and press **Fill** or **Fill 2FA code** for the entries matching the current site.
 
 - The host holds the unlocked vault only in memory and exits, locking the vault, after 5 idle minutes or when you press Lock. YubiKey vaults aren't supported in the extension yet.
-- Entries are matched by their URL's host: `example.com` matches `example.com` and its subdomains, never look-alikes. The host checks this again before it returns a password, so a page can't ask for another site's entry.
+- Entries are matched by their URL's host: an entry matches only the exact host and port of the page (a leading `www.` is ignored), so `example.com` does not match `login.example.com`; put the exact login host in the entry's URL. The host checks this again before it returns a password, so a page can't ask for another site's entry.
 - Filling works only on `https` pages (and `localhost`), into the top frame of the active tab, after you click the button. The extension is read-only: it never changes the vault.
 - The extension's fixed ID (from the `key` in `manifest.json`) is what `install-host.sh` allows to talk to the host.
 
