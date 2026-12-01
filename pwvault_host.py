@@ -22,8 +22,10 @@ from pwvault import DEFAULT_VAULT, Vault, VaultError
 # Any "{NAME}" or "{NAME:..." token. KeePass apps expand these when they compile a field, and some
 # read other entries, run commands or use the clipboard, so page-supplied text must not carry any.
 # A list of dangerous names would miss ones we don't know; this shape covers them all. Braces that
-# don't form a name ("{{}", "{1}", "{not a ref}") stay legal.
-_PLACEHOLDER = re.compile(r"\{\s*[A-Za-z_][A-Za-z0-9_-]*\s*[:}]")
+# don't form a name ("{{}", "{1}", "{not a ref}") stay legal. The name is matched with any Unicode
+# letter, not just A-Z, because KeePass upper-cases names before comparing: "ſ" becomes "S" and
+# "ı" becomes "I", so "{ſ:Notes}" would be read as "{S:Notes}".
+_PLACEHOLDER = re.compile(r"\{\s*[^\W\d][\w-]*\s*[:}]")
 
 IDLE_SECONDS = 5 * 60
 MAX_MESSAGE = 1024 * 1024  # Chrome's own limit for messages to the host

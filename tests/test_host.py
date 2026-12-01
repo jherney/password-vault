@@ -125,7 +125,8 @@ class SaveTests(HostTests):
         for bad in ("{ref:P@T:GitHub}", "a\x00b", "x{REF:U@T:Bank}y",
                     "{CMD:/bin/sh -c id}", "x{cmd:calc}", "{ CMD :calc}", "{CLIPBOARD}", "{clipboard-set:x}",
                     "{S:Notes}", "{C:hidden}", "{T-CONV:/x/u/}", "{T-REPLACE-RX:a:b}", "{PICKFIELD}",
-                    "{PICKCHARS:Password}", "{abc}", "a{b}c", "{SECRET}", "{CMDX}", "{x:y", "{DELAY=500}x{vkey:13}"):
+                    "{PICKCHARS:Password}", "{abc}", "a{b}c", "{SECRET}", "{CMDX}", "{x:y", "{DELAY=500}x{vkey:13}",
+                    "{ſ:Notes}", "{PıCKFIELD}", "{KEY}", "{ＣＭＤ:x}"):
             self.assertFalse(self.save(password=bad)["ok"], bad)
             self.assertFalse(self.save(username=bad)["ok"], bad)
         self.assertTrue(self.save(password="ok {not a ref} \ttab")["ok"])
