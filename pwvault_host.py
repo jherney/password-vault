@@ -19,10 +19,11 @@ from pathlib import Path
 import pwvault
 from pwvault import DEFAULT_VAULT, Vault, VaultError
 
-# KeePass placeholders that read other entries, run commands or touch the clipboard when an app
-# compiles a field. Page-supplied text must not carry them. Other braces ("a{b}c") stay legal.
-_PLACEHOLDER = re.compile(
-    r"\{\s*(?:REF|CMD|CLIPBOARD(?:-SET)?|S|C|T-CONV|T-REPLACE-RX|PICKFIELD|PICKCHARS)\s*[:}]", re.I)
+# Any "{NAME}" or "{NAME:..." token. KeePass apps expand these when they compile a field, and some
+# read other entries, run commands or use the clipboard, so page-supplied text must not carry any.
+# A list of dangerous names would miss ones we don't know; this shape covers them all. Braces that
+# don't form a name ("{{}", "{1}", "{not a ref}") stay legal.
+_PLACEHOLDER = re.compile(r"\{\s*[A-Za-z_][A-Za-z0-9_-]*\s*[:}]")
 
 IDLE_SECONDS = 5 * 60
 MAX_MESSAGE = 1024 * 1024  # Chrome's own limit for messages to the host

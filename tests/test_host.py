@@ -125,11 +125,11 @@ class SaveTests(HostTests):
         for bad in ("{ref:P@T:GitHub}", "a\x00b", "x{REF:U@T:Bank}y",
                     "{CMD:/bin/sh -c id}", "x{cmd:calc}", "{ CMD :calc}", "{CLIPBOARD}", "{clipboard-set:x}",
                     "{S:Notes}", "{C:hidden}", "{T-CONV:/x/u/}", "{T-REPLACE-RX:a:b}", "{PICKFIELD}",
-                    "{PICKCHARS:Password}"):
+                    "{PICKCHARS:Password}", "{abc}", "a{b}c", "{SECRET}", "{CMDX}", "{x:y", "{DELAY=500}x{vkey:13}"):
             self.assertFalse(self.save(password=bad)["ok"], bad)
             self.assertFalse(self.save(username=bad)["ok"], bad)
         self.assertTrue(self.save(password="ok {not a ref} \ttab")["ok"])
-        for fine in ("a{b}c", "{abc}", "pa{ss}wd{1}", "{{}", "{CMDX}", "{SECRET}"):
+        for fine in ("pa{ss ss}wd{1}", "{{}", "a{1}b", "{ }", "x}y{", "{=500}"):
             self.assertTrue(self.save(username=f"u-{fine}", password=fine)["ok"], fine)
 
     def test_file_changed_elsewhere_locks_host(self):
