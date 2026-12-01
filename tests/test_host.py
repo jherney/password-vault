@@ -120,6 +120,13 @@ class SaveTests(HostTests):
         self.assertFalse(self.save(password="")["ok"])
         self.assertFalse(self.save(password=None)["ok"])
 
+    def test_refuses_placeholders_and_control_chars(self):
+        self.unlock()
+        for bad in ("{ref:P@T:GitHub}", "a\x00b", "x{REF:U@T:Bank}y"):
+            self.assertFalse(self.save(password=bad)["ok"], bad)
+            self.assertFalse(self.save(username=bad)["ok"], bad)
+        self.assertTrue(self.save(password="ok {not a ref} \ttab")["ok"])
+
     def test_file_changed_elsewhere_locks_host(self):
         self.unlock()
         other = Vault.open(self.path, PW)

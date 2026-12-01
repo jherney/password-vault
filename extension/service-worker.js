@@ -38,7 +38,9 @@ function ask(request) {
 }
 
 // Runs inside the page. mode "fill" types the credentials in; mode "read" returns what the user typed.
-function pageLogin(mode, username, password) {
+function pageLogin(mode, username, password, origin) {
+  // The tab may have navigated since the credentials were fetched; never fill a different origin.
+  if (mode === "fill" && location.origin !== origin) return { user: false, password: false, moved: true };
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
@@ -61,13 +63,14 @@ function pageLogin(mode, username, password) {
   } else {
     user = candidates[0] || null;  // first step of a two-step login
   }
-  if (mode === "read") return { username: user?.value || "", password: pw?.value || "" };
+  if (mode === "read") return { href: location.href, username: user?.value || "", password: pw?.value || "" };
   if (username && user) set(user, username);
   if (password && pw) set(pw, password);
   return { user: Boolean(username && user), password: Boolean(password && pw) };
 }
 
-function fillCode(code) {
+function fillCode(code, origin) {
+  if (location.origin !== origin) return false;
   const inputs = [...document.querySelectorAll("input")].filter((i) => {
     const r = i.getBoundingClientRect();
     return r.width > 0 && r.height > 0 && !i.disabled && !i.readOnly && ["text", "tel", "number", "password", ""].includes(i.type);
@@ -120,7 +123,7 @@ async function handle(msg) {
       const cred = await ask({ type: "credentials", entry: msg.entry, url: tab.url });
       if (!cred.ok) return cred;
       const [{ result }] = await chrome.scripting.executeScript({
-        target: { tabId: tab.id }, func: pageLogin, args: ["fill", cred.username, cred.password],
+        target: { tabId: tab.id }, func: pageLogin, args: ["fill", cred.username, cred.password, new URL(tab.url).origin],
       });
       return { ok: true, filled: result };
     }
@@ -131,7 +134,7 @@ async function handle(msg) {
         target: { tabId: tab.id }, func: pageLogin, args: ["read"],
       });
       if (!result.password) return { ok: false, error: "Type the login into the page first; no password was found." };
-      const r = await ask({ type: "save", url: tab.url, username: result.username, password: result.password });
+      const r = await ask({ type: "save", url: result.href, username: result.username, password: result.password });
       return r.ok ? { ...r, username: result.username } : r;
     }
     case "fillTotp": {
@@ -140,7 +143,7 @@ async function handle(msg) {
       const t = await ask({ type: "totp", entry: msg.entry, url: tab.url });
       if (!t.ok) return t;
       const [{ result }] = await chrome.scripting.executeScript({
-        target: { tabId: tab.id }, func: fillCode, args: [t.code],
+        target: { tabId: tab.id }, func: fillCode, args: [t.code, new URL(tab.url).origin],
       });
       return { ok: true, filled: result, code: t.code, seconds: t.seconds };
     }

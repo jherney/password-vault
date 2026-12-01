@@ -41,6 +41,7 @@ function row(entry) {
 async function fill(id) {
   const r = await send({ type: "fill", entry: id });
   if (!r.ok) return say(r.error, true);
+  if (r.filled.moved) return say("The page changed; nothing was filled.", true);
   say(r.filled.password || r.filled.user ? "Filled." : "No login fields found on this page.", !(r.filled.password || r.filled.user));
 }
 

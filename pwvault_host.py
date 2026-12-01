@@ -8,6 +8,7 @@ only returned for an entry whose URL matches the page the extension is filling.
 """
 
 import json
+import re
 import select
 import struct
 import sys
@@ -137,6 +138,11 @@ class Host:
         page = page_host(url)
         if page is None:
             raise VaultError("Saving only works on https pages.")
+        for value in (username, password):
+            # Page-supplied text must not carry KeePass field references ({REF:...}) that other
+            # apps would resolve into another entry's data, or characters XML can't store.
+            if re.search(r"\{REF:", value, re.I) or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", value):
+                raise VaultError("The typed login contains characters that can't be saved safely.")
         u = urllib.parse.urlsplit(url)
         origin = f"{u.scheme}://{u.hostname}" + (f":{u.port}" if u.port else "")
         same = [e for e in vault.kp.entries if not vault.in_recycle_bin(e)
