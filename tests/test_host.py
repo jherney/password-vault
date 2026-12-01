@@ -94,6 +94,42 @@ class HostTests(Base):
         self.assertEqual(self.ask(type="matches", url="https://github.com/")["entries"], [])
 
 
+class SaveTests(HostTests):
+    def save(self, **kw):
+        return self.ask(type="save", **{"url": "https://new.example/login", "username": "ann",
+                                         "password": "pw-1", **kw})
+
+    def test_add_then_update_then_unchanged(self):
+        self.unlock()
+        self.assertEqual(self.save()["saved"], "added")
+        self.assertEqual(self.save()["saved"], "unchanged")
+        self.assertEqual(self.save(password="pw-2")["saved"], "updated")
+        self.host.do_lock({})
+        self.unlock()  # the saves reached the file
+        e = self.ask(type="matches", url="https://new.example/")["entries"]
+        self.assertEqual([(x["title"], x["username"]) for x in e], [("new.example", "ann")])
+        c = self.ask(type="credentials", entry=e[0]["id"], url="https://new.example/")
+        self.assertEqual(c["password"], "pw-2")
+        self.assertEqual(Vault.open(self.path, PW).kp.find_entries(url="https://new.example", first=True).url,
+                         "https://new.example")
+
+    def test_refuses_locked_http_and_empty(self):
+        self.assertFalse(self.save()["ok"])
+        self.unlock()
+        self.assertFalse(self.save(url="http://new.example/")["ok"])
+        self.assertFalse(self.save(password="")["ok"])
+        self.assertFalse(self.save(password=None)["ok"])
+
+    def test_file_changed_elsewhere_locks_host(self):
+        self.unlock()
+        other = Vault.open(self.path, PW)
+        other.add_entry(other.root, "x", "y", "z")
+        other.save()
+        r = self.save()
+        self.assertFalse(r["ok"])
+        self.assertFalse(self.ask(type="status")["unlocked"])
+
+
 class FramingTests(unittest.TestCase):
     def test_round_trip_and_limits(self):
         buf = io.BytesIO()

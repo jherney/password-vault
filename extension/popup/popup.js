@@ -78,6 +78,14 @@ $("unlock").addEventListener("submit", async (e) => {
   await refresh();
 });
 
+$("save").addEventListener("click", async () => {
+  const r = await send({ type: "save" });
+  if (!r.ok) return say(r.error, true);
+  const who = r.username || "this login";
+  say({ added: `Saved ${who}.`, updated: `Updated the password for ${who}.`, unchanged: "Already saved." }[r.saved]);
+  await refresh();
+});
+
 $("lock").addEventListener("click", async () => {
   await send({ type: "lock" });
   await refresh();

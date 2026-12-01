@@ -200,11 +200,11 @@ pip install -r requirements.txt          # or use the venv pwvault is installed 
 PYTHON=/path/to/that/python extension/install-host.sh
 ```
 
-Then open `chrome://extensions`, turn on Developer mode, and **Load unpacked** the `extension/` folder. Click the toolbar icon, unlock with your master password (and a key file path if you use one), and press **Fill** or **Fill 2FA code** for the entries matching the current site.
+Then open `chrome://extensions`, turn on Developer mode, and **Load unpacked** the `extension/` folder. Click the toolbar icon, unlock with your master password (and a key file path if you use one), and press **Fill** or **Fill 2FA code** for the entries matching the current site, or **Save the login typed on this page** to add a new login.
 
 - The host holds the unlocked vault only in memory and exits, locking the vault, after 5 idle minutes or when you press Lock. YubiKey vaults aren't supported in the extension yet.
 - Entries are matched by their URL's host: an entry matches only the exact host and port of the page (a leading `www.` is ignored), so `example.com` does not match `login.example.com`; put the exact login host in the entry's URL. The host checks this again before it returns a password, so a page can't ask for another site's entry.
-- Filling works only on `https` pages (and `localhost`), into the top frame of the active tab, after you click the button. The extension is read-only: it never changes the vault.
+- Filling works only on `https` pages (and `localhost`), into the top frame of the active tab, after you click the button. The extension changes the vault only when you press **Save the login typed on this page**: it reads the username and password you typed into the page and adds an entry for that site (or updates the password of the entry with the same site and username), saved with the usual backup. It never saves anything on its own.
 - The extension's fixed ID (from the `key` in `manifest.json`) is what `install-host.sh` allows to talk to the host.
 
 ## Security model

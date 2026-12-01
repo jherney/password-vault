@@ -5,7 +5,7 @@ All notable changes to pwvault. The format follows [Keep a Changelog](https://ke
 ## [Unreleased]
 
 ### Added
-- Chrome extension (`extension/`) and native-messaging host (`pwvault_host.py`): unlock the vault from the toolbar popup, then fill the login or 2FA code for the current https site. Read-only; the host locks after 5 idle minutes. Install with `extension/install-host.sh`.
+- Chrome extension (`extension/`) and native-messaging host (`pwvault_host.py`): unlock the vault from the toolbar popup, then fill the login or 2FA code for the current https site. Fill never changes the vault; a button saves the login typed on the page (with a backup). The host locks after 5 idle minutes. Install with `extension/install-host.sh`.
 - `pwvault merge OTHER.kdbx` merges another copy of the vault into this one, KeePassXC-style: entries and groups matched by UUID, the newer version wins and the other is kept in history, moves, the recycle bin and permanent deletions carry over. `--dry-run` shows the changes without saving; `--same-credentials` and `--other-keyfile` open the other copy.
 - YubiKey HMAC-SHA1 challenge-response as part of the master key, KeePassXC-compatible: `--yubikey SLOT[:SERIAL]` on every command, `passwd --new-yubikey/--no-yubikey`, `merge --other-yubikey`. Needs the optional `[yubikey]` extra (yubikey-manager).
 - GUI: YubiKey choice on the unlock and create screens (remembered per vault), in Change master key and in Merge another copy; "Touch your YubiKey…" while it waits.

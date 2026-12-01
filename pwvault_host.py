@@ -127,6 +127,35 @@ class Host:
         e = self._entry_for(req)
         return {"username": e.username or "", "password": e.password or ""}
 
+    def do_save(self, req):
+        """Save a login the user chose to save. Adds an entry for the page's origin, or updates the
+        password of the entry that already has this site and username."""
+        vault = self._unlocked()
+        url, username, password = (req.get(k) for k in ("url", "username", "password"))
+        if not all(isinstance(v, str) for v in (url, username, password)) or not password:
+            raise VaultError("There is no password to save.")
+        page = page_host(url)
+        if page is None:
+            raise VaultError("Saving only works on https pages.")
+        u = urllib.parse.urlsplit(url)
+        origin = f"{u.scheme}://{u.hostname}" + (f":{u.port}" if u.port else "")
+        same = [e for e in vault.kp.entries if not vault.in_recycle_bin(e)
+                and entry_matches(e.url or "", page) and (e.username or "") == username]
+        try:
+            if not same:
+                vault.add_entry(vault.root, page[0], username, password, origin)
+                result = "added"
+            elif same[0].password == password:
+                return {"saved": "unchanged"}
+            else:
+                vault.update_entry(same[0], {"password": password})
+                result = "updated"
+            vault.save()
+        except VaultError:
+            self.vault = None  # the file changed under us, or it can't be written: start clean
+            raise
+        return {"saved": result}
+
     def do_totp(self, req):
         e = self._entry_for(req)
         t = pwvault.entry_totp(e)

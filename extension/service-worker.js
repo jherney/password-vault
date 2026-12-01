@@ -37,8 +37,8 @@ function ask(request) {
   });
 }
 
-// Runs inside the page. Receives the credentials as arguments; nothing is stored there.
-function fillPage(username, password) {
+// Runs inside the page. mode "fill" types the credentials in; mode "read" returns what the user typed.
+function pageLogin(mode, username, password) {
   const visible = (el) => {
     const r = el.getBoundingClientRect();
     const s = getComputedStyle(el);
@@ -61,6 +61,7 @@ function fillPage(username, password) {
   } else {
     user = candidates[0] || null;  // first step of a two-step login
   }
+  if (mode === "read") return { username: user?.value || "", password: pw?.value || "" };
   if (username && user) set(user, username);
   if (password && pw) set(pw, password);
   return { user: Boolean(username && user), password: Boolean(password && pw) };
@@ -119,9 +120,19 @@ async function handle(msg) {
       const cred = await ask({ type: "credentials", entry: msg.entry, url: tab.url });
       if (!cred.ok) return cred;
       const [{ result }] = await chrome.scripting.executeScript({
-        target: { tabId: tab.id }, func: fillPage, args: [cred.username, cred.password],
+        target: { tabId: tab.id }, func: pageLogin, args: ["fill", cred.username, cred.password],
       });
       return { ok: true, filled: result };
+    }
+    case "save": {
+      const tab = await activeTab();
+      if (!tab || !fillable(tab)) return { ok: false, error: "Saving only works on https pages." };
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id }, func: pageLogin, args: ["read"],
+      });
+      if (!result.password) return { ok: false, error: "Type the login into the page first; no password was found." };
+      const r = await ask({ type: "save", url: tab.url, username: result.username, password: result.password });
+      return r.ok ? { ...r, username: result.username } : r;
     }
     case "fillTotp": {
       const tab = await activeTab();
