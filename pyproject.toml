@@ -33,7 +33,7 @@ pwvault = "pwvault:main"
 pwvault-gui = "pwvault_gui:main"
 
 [tool.setuptools]
-py-modules = ["pwvault", "pwvault_gui"]
+py-modules = ["pwvault", "pwvault_gui", "pwvault_host"]
 
 [tool.setuptools.dynamic]
 version = { attr = "pwvault.__version__" }

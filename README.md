@@ -191,6 +191,22 @@ Without a downloaded list, `check` still reports reused and weak passwords and s
 
 In the GUI, Database > Check passwords… shows the same report. Double-click an entry (or select it and press Show entry) to close the report and jump to that entry in the main window; open the report again after changing passwords to re-check.
 
+## Browser extension (Chrome, Chromium, Brave, Edge)
+
+The `extension/` folder is a Manifest V3 extension that fills logins and 2FA codes from your vault. The vault is opened by `pwvault_host.py`, a native-messaging host on your machine; nothing goes over the network.
+
+```bash
+pip install -r requirements.txt          # or use the venv pwvault is installed in
+PYTHON=/path/to/that/python extension/install-host.sh
+```
+
+Then open `chrome://extensions`, turn on Developer mode, and **Load unpacked** the `extension/` folder. Click the toolbar icon, unlock with your master password (and a key file path if you use one), and press **Fill** or **Fill 2FA code** for the entries matching the current site.
+
+- The host holds the unlocked vault only in memory and exits, locking the vault, after 5 idle minutes or when you press Lock. YubiKey vaults aren't supported in the extension yet.
+- Entries are matched by their URL's host: `example.com` matches `example.com` and its subdomains, never look-alikes. The host checks this again before it returns a password, so a page can't ask for another site's entry.
+- Filling works only on `https` pages (and `localhost`), into the top frame of the active tab, after you click the button. The extension is read-only: it never changes the vault.
+- The extension's fixed ID (from the `key` in `manifest.json`) is what `install-host.sh` allows to talk to the host.
+
 ## Security model
 
 - The vault is written atomically with file mode `0600`. If the vault path is a symlink (for example into a synced folder), the file it points to is updated and the link is kept.

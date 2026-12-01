@@ -1,0 +1,104 @@
+"""Tests for the browser extension's native-messaging host. Run: python3 -m unittest discover -s tests"""
+
+import io
+import json
+import struct
+import unittest
+from pathlib import Path
+
+import pwvault
+import pwvault_host
+from test_pwvault import PW, Base
+from pwvault import Vault
+
+SECRET = "JBSWY3DPEHPK3PXP"
+
+
+class MatchTests(unittest.TestCase):
+    def test_page_host_only_https_or_localhost(self):
+        self.assertEqual(pwvault_host.page_host("https://Login.Example.com/x"), "login.example.com")
+        self.assertEqual(pwvault_host.page_host("http://localhost:8000/"), "localhost")
+        for bad in ("http://example.com", "file:///etc/passwd", "chrome://settings", "", "https://"):
+            self.assertIsNone(pwvault_host.page_host(bad), bad)
+
+    def test_entry_matches_domain_not_lookalike(self):
+        m = pwvault_host.entry_matches
+        self.assertTrue(m("https://example.com", "example.com"))
+        self.assertTrue(m("example.com/login", "login.example.com"))
+        self.assertFalse(m("https://example.com", "evilexample.com"))
+        self.assertFalse(m("https://example.com", "example.com.evil.net"))
+        self.assertFalse(m("https://login.example.com", "example.com"))
+        self.assertFalse(m("com", "example.com"))
+        self.assertFalse(m("", "example.com"))
+
+
+class HostTests(Base):
+    def setUp(self):
+        super().setUp()
+        v = Vault.create(self.path, PW)
+        self.gh = v.add_entry(v.root, "GitHub", "me", "s3cret", "https://github.com", otp=pwvault.normalize_totp(SECRET, "GitHub", "me"))
+        self.other = v.add_entry(v.root, "Bank", "joe", "pw2", "https://bank.example")
+        v.save()
+        self.host = pwvault_host.Host(self.path)
+
+    def ask(self, **req):
+        return self.host.handle(req)
+
+    def unlock(self):
+        self.assertTrue(self.ask(type="unlock", password=PW)["ok"])
+
+    def test_locked_refuses(self):
+        r = self.ask(type="matches", url="https://github.com/login")
+        self.assertFalse(r["ok"])
+        self.assertIn("locked", r["error"])
+
+    def test_wrong_password(self):
+        r = self.ask(type="unlock", password="nope")
+        self.assertFalse(r["ok"])
+        self.assertFalse(self.ask(type="status")["unlocked"])
+
+    def test_matches_credentials_totp(self):
+        self.unlock()
+        m = self.ask(type="matches", url="https://gist.github.com/")["entries"]
+        self.assertEqual([(e["title"], e["totp"]) for e in m], [("GitHub", True)])
+        self.assertNotIn("password", m[0])
+        eid = m[0]["id"]
+        c = self.ask(type="credentials", entry=eid, url="https://github.com/login")
+        self.assertEqual((c["username"], c["password"]), ("me", "s3cret"))
+        t = self.ask(type="totp", entry=eid, url="https://github.com/login")
+        self.assertRegex(t["code"], r"^\d{6}$")
+
+    def test_entry_refused_for_other_site_or_http(self):
+        self.unlock()
+        eid = str(self.gh.uuid)
+        for url in ("https://evil.example/", "http://github.com/"):
+            r = self.ask(type="credentials", entry=eid, url=url)
+            self.assertFalse(r["ok"], url)
+            self.assertNotIn("s3cret", json.dumps(r))
+
+    def test_lock_and_bad_requests(self):
+        self.unlock()
+        self.ask(type="lock")
+        self.assertFalse(self.ask(type="status")["unlocked"])
+        self.assertFalse(self.ask(type="nope")["ok"])
+        self.assertFalse(self.ask(type=["x"])["ok"])
+        self.assertFalse(self.ask(type="unlock", password=5)["ok"])
+
+    def test_recycle_bin_entries_hidden(self):
+        self.unlock()
+        self.host.vault.delete_entry(next(e for e in self.host.vault.kp.entries if e.title == "GitHub"))
+        self.assertEqual(self.ask(type="matches", url="https://github.com/")["entries"], [])
+
+
+class FramingTests(unittest.TestCase):
+    def test_round_trip_and_limits(self):
+        buf = io.BytesIO()
+        pwvault_host.write_message(buf, {"a": 1})
+        buf.seek(0)
+        self.assertEqual(pwvault_host.read_message(buf), {"a": 1})
+        self.assertIsNone(pwvault_host.read_message(buf))  # EOF
+        self.assertIsNone(pwvault_host.read_message(io.BytesIO(struct.pack("=I", 2**30))))
+
+
+if __name__ == "__main__":
+    unittest.main()
