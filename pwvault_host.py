@@ -19,6 +19,11 @@ from pathlib import Path
 import pwvault
 from pwvault import DEFAULT_VAULT, Vault, VaultError
 
+# KeePass placeholders that read other entries, run commands or touch the clipboard when an app
+# compiles a field. Page-supplied text must not carry them. Other braces ("a{b}c") stay legal.
+_PLACEHOLDER = re.compile(
+    r"\{\s*(?:REF|CMD|CLIPBOARD(?:-SET)?|S|C|T-CONV|T-REPLACE-RX|PICKFIELD|PICKCHARS)\s*[:}]", re.I)
+
 IDLE_SECONDS = 5 * 60
 MAX_MESSAGE = 1024 * 1024  # Chrome's own limit for messages to the host
 
@@ -141,7 +146,7 @@ class Host:
         for value in (username, password):
             # Page-supplied text must not carry KeePass field references ({REF:...}) that other
             # apps would resolve into another entry's data, or characters XML can't store.
-            if re.search(r"\{REF:", value, re.I) or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", value):
+            if _PLACEHOLDER.search(value) or re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]", value):
                 raise VaultError("The typed login contains characters that can't be saved safely.")
         u = urllib.parse.urlsplit(url)
         origin = f"{u.scheme}://{u.hostname}" + (f":{u.port}" if u.port else "")

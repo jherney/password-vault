@@ -122,10 +122,15 @@ class SaveTests(HostTests):
 
     def test_refuses_placeholders_and_control_chars(self):
         self.unlock()
-        for bad in ("{ref:P@T:GitHub}", "a\x00b", "x{REF:U@T:Bank}y"):
+        for bad in ("{ref:P@T:GitHub}", "a\x00b", "x{REF:U@T:Bank}y",
+                    "{CMD:/bin/sh -c id}", "x{cmd:calc}", "{ CMD :calc}", "{CLIPBOARD}", "{clipboard-set:x}",
+                    "{S:Notes}", "{C:hidden}", "{T-CONV:/x/u/}", "{T-REPLACE-RX:a:b}", "{PICKFIELD}",
+                    "{PICKCHARS:Password}"):
             self.assertFalse(self.save(password=bad)["ok"], bad)
             self.assertFalse(self.save(username=bad)["ok"], bad)
         self.assertTrue(self.save(password="ok {not a ref} \ttab")["ok"])
+        for fine in ("a{b}c", "{abc}", "pa{ss}wd{1}", "{{}", "{CMDX}", "{SECRET}"):
+            self.assertTrue(self.save(username=f"u-{fine}", password=fine)["ok"], fine)
 
     def test_file_changed_elsewhere_locks_host(self):
         self.unlock()
